@@ -24,7 +24,7 @@ button{font:inherit;color:#14100b;background:#d9b877;border:0;padding:.6em 1.7em
 <script>
 let museumEngine,museumGot={};
 (function(){
-const q=new URLSearchParams(location.search),$=i=>document.getElementById(i),SIZE={"engine": 32012415, "engine_gz": 9519862, "song": false, "d": 65919056, "d_gz": 36065652, "m": 53336144, "m_gz": 29832818, "v": "0f45640b", "dir": "v0f45640b/"};
+const q=new URLSearchParams(location.search),$=i=>document.getElementById(i),SIZE={"engine": 32012415, "engine_gz": 9519862, "song": false, "d": 65915536, "d_gz": 36062095, "m": 53332624, "m_gz": 29829474, "v": "f69e8f68", "dir": "vf69e8f68/"};
 const gl=document.createElement('canvas').getContext('webgl2');
 const pc=gl&&gl.getExtension('WEBGL_compressed_texture_s3tc')&&gl.getExtension('EXT_texture_compression_bptc')&&!/Android|iPhone|iPad/.test(navigator.userAgent);
 const set=q.get('set')||(pc?'d':'m'),say=t=>{$('say').textContent=t};

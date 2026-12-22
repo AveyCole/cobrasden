@@ -22,8 +22,9 @@ button{font:inherit;color:#14100b;background:#d9b877;border:0;padding:.6em 1.7em
 </div></div>
 <script src="godot.js"></script>
 <script>
+let museumEngine,museumGot={};
 (function(){
-const q=new URLSearchParams(location.search),$=i=>document.getElementById(i),SIZE={"engine": 32012415, "engine_gz": 9519862, "song": false, "d": 65919504, "d_gz": 36066101, "m": 53336592, "m_gz": 29833228};
+const q=new URLSearchParams(location.search),$=i=>document.getElementById(i),SIZE={"engine": 32012415, "engine_gz": 9519862, "song": false, "d": 65919056, "d_gz": 36065652, "m": 53336144, "m_gz": 29832818, "v": "0f45640b"};
 const gl=document.createElement('canvas').getContext('webgl2');
 const pc=gl&&gl.getExtension('WEBGL_compressed_texture_s3tc')&&gl.getExtension('EXT_texture_compression_bptc')&&!/Android|iPhone|iPad/.test(navigator.userAgent);
 const set=q.get('set')||(pc?'d':'m'),say=t=>{$('say').textContent=t};
@@ -31,11 +32,14 @@ const real=window.fetch.bind(window),got={},all=SIZE.engine_gz+SIZE[set+'_gz'];
 const draw=()=>{const n=Object.values(got).reduce((a,b)=>a+b,0);$('bar').firstChild.style.width=Math.min(100,100*n/all)+'%';say(n<all?Math.round(n/1e6)+' of '+Math.round(all/1e6)+' MB':'Opening the door. This can take a moment.')};
 // the engine asks for plain files; hand it the packed ones, unpacked on the way
 window.fetch=function(u,o){const s=String(u.url||u),m=/godot\.wasm$/.test(s)?['engine.bin','application/wasm']:/main\.pck$/.test(s)?[set+'_main.bin','application/octet-stream']:null;if(!m)return real(u,o);
- return real(m[0]).then(r=>{if(!r.ok)throw new Error(m[0]+' '+r.status);let n=0;const c=new TransformStream({transform(b,k){n+=b.byteLength;got[m[0]]=n;draw();k.enqueue(b)}});return new Response(r.body.pipeThrough(c).pipeThrough(new DecompressionStream('gzip')),{status:200,headers:{'Content-Type':m[1]}})})};
+ return real(m[0]+'?'+SIZE.v).then(r=>{if(!r.ok)throw new Error(m[0]+' '+r.status);let n=0;const c=new TransformStream({transform(b,k){n+=b.byteLength;got[m[0]]=n;draw();k.enqueue(b)}});return new Response(r.body.pipeThrough(c).pipeThrough(new DecompressionStream('gzip')),{status:200,headers:{'Content-Type':m[1]}})})};
+// the other rooms: fetched and unpacked here, then handed over whole. 0..1 = how far, 2 = there, -1 = failed
+window.museumBring=async k=>{museumGot[k]=0;try{const r=await real((k=='music'?'':set+'_')+k+'.bin?'+SIZE.v);if(!r.ok)throw new Error(r.status);const all=+r.headers.get('content-length')||3e7;let n=0;
+ const c=new TransformStream({transform(b,o){n+=b.byteLength;museumGot[k]=Math.min(.98,n/all);o.enqueue(b)}});const d=await new Response(r.body.pipeThrough(c).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();museumEngine.copyToFS('/tmp/'+k+'.pck',d);museumGot[k]=2}catch(x){console.warn('room',k,x);museumGot[k]=-1}};
 if(!gl||!window.DecompressionStream){$('go').disabled=true;say('This needs a newer browser with WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.');return}
 say('About '+Math.round(all/1e6)+' MB to start. The other rooms download when you visit them.');
 $('go').onclick=()=>{$('go').disabled=true;$('bar').style.visibility='visible';
- const e=new Engine({canvas:$('canvas'),executable:'godot',mainPack:'main.pck',canvasResizePolicy:2,focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,fileSizes:{'godot.wasm':SIZE.engine,'main.pck':SIZE[set]},args:['--','set='+set].concat(SIZE.song?[]:['song=no']).concat(q.get('test')?q.get('test').split(' '):[]),onPrint:(...a)=>console.log(...a),onPrintError:(...a)=>console.warn(...a)});
+ const e=museumEngine=new Engine({canvas:$('canvas'),executable:'godot',mainPack:'main.pck',canvasResizePolicy:2,focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,fileSizes:{'godot.wasm':SIZE.engine,'main.pck':SIZE[set]},args:['--','set='+set].concat(SIZE.song?[]:['song=no']).concat(q.get('test')?q.get('test').split(' '):[]),onPrint:(...a)=>console.log(...a),onPrintError:(...a)=>console.warn(...a)});
  window.addEventListener('keydown',k=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(k.code))k.preventDefault()});
  e.startGame().then(()=>{$('canvas').style.visibility='visible';$('door').style.opacity=0;setTimeout(()=>$('door').remove(),900);$('canvas').focus()},x=>{console.error(x);say('It did not load. Refresh the page to try again.')})};
 })();

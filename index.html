@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Cobra Museum</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;background:#0b0908;color:#cfc6b4;overflow:hidden;font:17px/1.55 Georgia,"Noto Serif",serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;visibility:hidden}
+#door{position:fixed;inset:0;overflow:auto;display:flex;transition:opacity .8s;touch-action:pan-y}
+#door>div{margin:auto;max-width:31em;padding:20px 26px}h1{font-weight:400;font-size:2.1em;line-height:1.15;margin:0 0 .5em;color:#efe4cb}p{margin:0 0 1em}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.15em 1.1em;margin:0 0 1.4em}dt{color:#efe4cb}dd{margin:0}
+button{font:inherit;color:#14100b;background:#d9b877;border:0;padding:.6em 1.7em;cursor:pointer}button:hover,button:focus-visible{background:#ecd095}button[disabled]{background:#4a4032;color:#b9ad95;cursor:default}
+#bar{height:2px;background:#2b2520;margin:1.3em 0 .5em;visibility:hidden}#bar i{display:block;height:100%;width:0;background:#d9b877}#say{font-size:.86em;color:#a2988a;min-height:1.6em;margin:0}
+.t{display:none}@media (pointer:coarse){.t{display:grid}.m{display:none}}
+@media (max-height:430px){#door>div{padding:10px 26px}html,body{font-size:14px;line-height:1.4}h1{font-size:1.6em}p,dl{margin-bottom:.6em}#bar{margin-top:.7em}}
+</style></head><body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="door"><div>
+<h1>The Cobra Museum</h1>
+<p>KingCobraJFS's two apartments and his trailer, rebuilt by hand from his videos. Pick things up. Read them. Put them back.</p>
+<dl class="m"><dt>Look</dt><dd>drag</dd><dt>Walk</dt><dd>W A S D or arrow keys</dd><dt>Pick up, read, doors</dt><dd>click; drag a door by its knob</dd><dt>Zoom, crouch</dt><dd>mouse wheel, C</dd><dt>Other rooms</dt><dd>Esc</dd></dl>
+<dl class="t"><dt>Look</dt><dd>drag with your right thumb</dd><dt>Walk</dt><dd>drag with your left thumb</dd><dt>Pick up, read, doors</dt><dd>tap</dd><dt>Zoom, crouch</dt><dd>pinch; slide two fingers</dd><dt>Other rooms</dt><dd>the three dots, top right</dd></dl>
+<button id="go">Go in</button><div id="bar"><i></i></div><p id="say"></p>
+</div></div>
+<script src="godot.js"></script>
+<script>
+(function(){
+const q=new URLSearchParams(location.search),$=i=>document.getElementById(i),SIZE={"engine": 32012415, "engine_gz": 9519862, "song": false, "d": 65919504, "d_gz": 36066101, "m": 53336592, "m_gz": 29833228};
+const gl=document.createElement('canvas').getContext('webgl2');
+const pc=gl&&gl.getExtension('WEBGL_compressed_texture_s3tc')&&gl.getExtension('EXT_texture_compression_bptc')&&!/Android|iPhone|iPad/.test(navigator.userAgent);
+const set=q.get('set')||(pc?'d':'m'),say=t=>{$('say').textContent=t};
+const real=window.fetch.bind(window),got={},all=SIZE.engine_gz+SIZE[set+'_gz'];
+const draw=()=>{const n=Object.values(got).reduce((a,b)=>a+b,0);$('bar').firstChild.style.width=Math.min(100,100*n/all)+'%';say(n<all?Math.round(n/1e6)+' of '+Math.round(all/1e6)+' MB':'Opening the door. This can take a moment.')};
+// the engine asks for plain files; hand it the packed ones, unpacked on the way
+window.fetch=function(u,o){const s=String(u.url||u),m=/godot\.wasm$/.test(s)?['engine.bin','application/wasm']:/main\.pck$/.test(s)?[set+'_main.bin','application/octet-stream']:null;if(!m)return real(u,o);
+ return real(m[0]).then(r=>{if(!r.ok)throw new Error(m[0]+' '+r.status);let n=0;const c=new TransformStream({transform(b,k){n+=b.byteLength;got[m[0]]=n;draw();k.enqueue(b)}});return new Response(r.body.pipeThrough(c).pipeThrough(new DecompressionStream('gzip')),{status:200,headers:{'Content-Type':m[1]}})})};
+if(!gl||!window.DecompressionStream){$('go').disabled=true;say('This needs a newer browser with WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari.');return}
+say('About '+Math.round(all/1e6)+' MB to start. The other rooms download when you visit them.');
+$('go').onclick=()=>{$('go').disabled=true;$('bar').style.visibility='visible';
+ const e=new Engine({canvas:$('canvas'),executable:'godot',mainPack:'main.pck',canvasResizePolicy:2,focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,fileSizes:{'godot.wasm':SIZE.engine,'main.pck':SIZE[set]},args:['--','set='+set].concat(SIZE.song?[]:['song=no']).concat(q.get('test')?q.get('test').split(' '):[]),onPrint:(...a)=>console.log(...a),onPrintError:(...a)=>console.warn(...a)});
+ window.addEventListener('keydown',k=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(k.code))k.preventDefault()});
+ e.startGame().then(()=>{$('canvas').style.visibility='visible';$('door').style.opacity=0;setTimeout(()=>$('door').remove(),900);$('canvas').focus()},x=>{console.error(x);say('It did not load. Refresh the page to try again.')})};
+})();
+</script></body></html>
